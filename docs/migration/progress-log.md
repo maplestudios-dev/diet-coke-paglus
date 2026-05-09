@@ -1,0 +1,78 @@
+# Migration progress log
+
+Running log of the Supabase → custom-backend migration. Updated as PRs land.
+
+Each entry: PR number, branch, commit range, decisions taken, verification done.
+
+---
+
+## PR #1 — `chore/p1-monorepo-bootstrap` ✅
+
+**Branch:** `chore/p1-monorepo-bootstrap`
+**Commit range:** `73028e2..8e9caa4` (10 commits incl. initial + post-merge .env doc fix)
+**Status:** merged to `main` via fast-forward.
+
+### What landed
+
+- npm-workspaces monorepo (`apps/*`, `packages/*`).
+- `apps/web/` = the Vite app moved verbatim, renamed `@dcc/web`, with `/api` proxy added in `vite.config.ts` (server target `http://localhost:8787`).
+- `apps/api/` = Fastify skeleton, `GET /health`, ESM, TypeScript.
+- `packages/shared/` (`@dcc/shared`) = stub for zod schemas + types.
+- `packages/config/` (`@dcc/config`) = shared eslint flat config, prettier, three tsconfig presets.
+- `infra/db/`, `infra/storage/`, `docs/migration/` placeholders.
+- `supabase/` (legacy) at monorepo root — kept as-is until PR #10 deletes it.
+- `.env.example` covering web (VITE_*) and api (DB, sessions, S3, Gemini).
+- `MIGRATION_PLAN.md` and `BRANCHING_STRATEGY.md` at repo root.
+- `package-lock.json` (588 packages).
+
+### Decisions
+
+- Tooling: npm workspaces, Fastify, Drizzle, Zod, S3-compatible storage, opaque session cookie. (User confirmed defaults.)
+- Production data: fresh start, no prod data migration → Phase 9 dropped from the plan.
+- Avatars: public-read with random keys.
+- Vite reads env from `apps/web/.env`, NOT the monorepo root — documented in `.env.example`.
+
+### Verification
+
+- `npm install` → 588 packages.
+- `npm run typecheck -w @dcc/api` → pass.
+- `npm run typecheck -w @dcc/web` → pass.
+- `npm run build -w @dcc/api` → emits `dist/{server,app}.js`.
+- `node dist/server.js` + `curl /health` → 200, `{ status: "ok", ... }`.
+- Browser at `:8080` → app renders (after restoring `apps/web/.env` with `VITE_SUPABASE_*`).
+
+### Followups noted
+
+- Vitest harness for api lands in PR #2 commit 9.
+- Legacy `supabase/` at repo root is intentionally untouched until PR #10.
+
+---
+
+## PR #2 — `chore/p2-api-scaffold` ⏳
+
+**Branch:** `chore/p2-api-scaffold` (off `main`)
+**Status:** in flight.
+
+### Planned commit list
+
+1. **env validation** — `src/config/env.ts` with zod schema + dotenv loader (monorepo-root + app-local fallback). Fail-fast on missing/invalid env.
+2. **plugins** — `@fastify/cors`, `@fastify/cookie`, `@fastify/multipart`, `@fastify/rate-limit` wired in `app.ts`.
+3. **zod type provider + error mapper** — `fastify-type-provider-zod`, `HttpError` class, global error handler.
+4. **Drizzle pg pool + drizzle-kit + docker-compose for postgres** — `src/db/client.ts`, `infra/db/drizzle.config.ts`, `infra/docker-compose.yml`.
+5. **S3 client wrapper** — `src/storage/s3.ts` (AWS SDK v3, presign helpers).
+6. **Gemini client wrapper** — `src/ai/gemini.ts` (raw fetch matching the existing edge function, safe JSON, timeouts).
+7. **sessions skeleton** — `src/auth/session.ts` (token issue/verify, cookie helpers), `src/auth/middleware.ts` (`requireSession`, `optionalSession`). DB calls land in PR #4 once `sessions` table exists.
+8. **module template** — `src/modules/_template/{routes,service,repo,schema}.ts` for copy-paste-rename in feature PRs.
+9. **vitest smoke tests** — `/health` 200, error mapper produces well-shaped JSON, env validation rejects bad input.
+
+### Decisions made for this PR
+
+- Local infra: docker-compose ships only Postgres 16; S3 stays unprovisioned until PR #6. (User pick.)
+- Postgres driver: `pg` (node-postgres) — most mature, Drizzle-native.
+- AWS SDK: v3 modular packages.
+- Gemini: raw fetch (matches the existing Supabase edge function), not the `@google/generative-ai` SDK — keeps the migration parity tight.
+- Tests: Fastify's built-in `app.inject()`, no supertest dep.
+
+### Commit log (filled as we go)
+
+(empty — about to commit #1)
