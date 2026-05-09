@@ -75,4 +75,5 @@ Each entry: PR number, branch, commit range, decisions taken, verification done.
 
 ### Commit log (filled as we go)
 
-(empty — about to commit #1)
+1. `feat(api): add env validation with zod + dotenv` — `e4b6d8a`. layered .env loader, zod schema, fail-fast on bad config. server.ts now reads typed env.PORT/HOST.
+2. `feat(api): wire fastify plugins (cors, cookie, rate-limit, multipart)` — pending. /health stays 200, CORS preflight responds 204 with `access-control-allow-origin: http://localhost:8080`, credentials enabled. Cookies signed via SESSION_SECRET. Rate limit 100/min, /health allow-listed. Multipart capped at 10MB, 1 file.
