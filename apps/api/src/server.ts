@@ -1,14 +1,18 @@
 /**
  * @dcc/api server entry point.
  *
- * Reads PORT from env (default 8787), builds the app, and starts listening.
+ * Loads + validates env, builds the app, and starts listening.
  * Graceful shutdown on SIGINT / SIGTERM.
  */
 
+// IMPORTANT: env runs validation as a top-level side effect, so import it
+// before anything else. A misconfigured .env exits the process with a
+// clear list of issues instead of crashing inside a route handler.
+import { env } from "./config/env.js";
 import { buildApp } from "./app.js";
 
-const PORT = Number(process.env.PORT ?? 8787);
-const HOST = process.env.HOST ?? "0.0.0.0";
+const PORT = env.PORT;
+const HOST = env.HOST;
 
 async function main() {
   const app = await buildApp();
