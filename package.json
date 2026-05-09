@@ -1,0 +1,29 @@
+{
+  "name": "diet-coke-paglus",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Diet Coke Club monorepo — custom backend rewrite (web + api + shared + config).",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n web,api -c blue,magenta \"npm:dev:web\" \"npm:dev:api\"",
+    "dev:web": "npm run dev -w @dcc/web",
+    "dev:api": "npm run dev -w @dcc/api",
+    "build": "npm run build -w @dcc/shared && npm run build -w @dcc/web && npm run build -w @dcc/api",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "clean": "rimraf node_modules apps/*/node_modules apps/*/dist packages/*/node_modules packages/*/dist"
+  },
+  "engines": {
+    "node": ">=20.10.0",
+    "npm": ">=10.0.0"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.8.3"
+  }
+}
