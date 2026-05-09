@@ -1,0 +1,19 @@
+{
+  "name": "@dcc/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./eslint": "./eslint/base.mjs",
+    "./eslint/react": "./eslint/react.mjs",
+    "./prettier": "./prettier/index.json",
+    "./tsconfig/base": "./tsconfig/base.json",
+    "./tsconfig/library": "./tsconfig/library.json",
+    "./tsconfig/node": "./tsconfig/node.json"
+  },
+  "files": [
+    "eslint",
+    "prettier",
+    "tsconfig"
+  ]
+}
