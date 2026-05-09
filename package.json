@@ -2,6 +2,7 @@
   "name": "diet-coke-paglus",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "description": "Diet Coke Club monorepo — custom backend rewrite (web + api + shared + config).",
   "workspaces": [
     "apps/*",
@@ -15,7 +16,15 @@
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "clean": "rimraf node_modules apps/*/node_modules apps/*/dist packages/*/node_modules packages/*/dist"
+    "clean": "rimraf node_modules apps/*/node_modules apps/*/dist packages/*/node_modules packages/*/dist",
+    "db:up": "docker compose -f infra/docker-compose.yml up -d postgres",
+    "db:down": "docker compose -f infra/docker-compose.yml down",
+    "db:logs": "docker compose -f infra/docker-compose.yml logs -f postgres",
+    "db:generate": "dotenv -e .env -- drizzle-kit generate --config=infra/db/drizzle.config.ts",
+    "db:migrate": "dotenv -e .env -- drizzle-kit migrate --config=infra/db/drizzle.config.ts",
+    "db:push": "dotenv -e .env -- drizzle-kit push --config=infra/db/drizzle.config.ts",
+    "db:studio": "dotenv -e .env -- drizzle-kit studio --config=infra/db/drizzle.config.ts",
+    "db:seed": "dotenv -e .env -- tsx infra/db/seed.ts"
   },
   "engines": {
     "node": ">=20.10.0",
@@ -23,7 +32,10 @@
   },
   "devDependencies": {
     "concurrently": "^9.0.1",
+    "dotenv-cli": "^7.4.4",
+    "drizzle-kit": "^0.28.1",
     "rimraf": "^6.0.1",
+    "tsx": "^4.19.2",
     "typescript": "^5.8.3"
   }
 }
