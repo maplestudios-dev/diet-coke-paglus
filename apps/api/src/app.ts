@@ -19,12 +19,27 @@ import cors from "@fastify/cors";
 import cookie from "@fastify/cookie";
 import multipart from "@fastify/multipart";
 import rateLimit from "@fastify/rate-limit";
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from "fastify-type-provider-zod";
 
 import { env, isProd } from "./config/env.js";
+import { registerErrorHandler } from "./plugins/error-handler.js";
 
 export interface BuildAppOptions {
   logger?: boolean;
 }
+
+/**
+ * The Fastify instance with the zod type provider applied. Use this
+ * type when passing the app around inside modules so route schemas
+ * give you automatic body/query/response typing.
+ */
+export type AppInstance = FastifyInstance & {
+  withTypeProvider: <T = ZodTypeProvider>() => FastifyInstance;
+};
 
 export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -76,6 +91,16 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
       files: 1,
     },
   });
+
+  // ── Validation + serialization via zod ───────────────────────────────
+  // Routes declare `schema: { body: ZodSchema, response: { 200: ... } }`
+  // and get validated input + typed responses for free. Cast via
+  // `app.withTypeProvider<ZodTypeProvider>()` at the call site.
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  // ── Error handling ────────────────────────────────────────────────────
+  registerErrorHandler(app);
 
   // ── Routes ────────────────────────────────────────────────────────────
 

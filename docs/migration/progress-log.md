@@ -76,4 +76,5 @@ Each entry: PR number, branch, commit range, decisions taken, verification done.
 ### Commit log (filled as we go)
 
 1. `feat(api): add env validation with zod + dotenv` — `e4b6d8a`. layered .env loader, zod schema, fail-fast on bad config. server.ts now reads typed env.PORT/HOST.
-2. `feat(api): wire fastify plugins (cors, cookie, rate-limit, multipart)` — pending. /health stays 200, CORS preflight responds 204 with `access-control-allow-origin: http://localhost:8080`, credentials enabled. Cookies signed via SESSION_SECRET. Rate limit 100/min, /health allow-listed. Multipart capped at 10MB, 1 file.
+2. `feat(api): wire fastify plugins (cors, cookie, rate-limit, multipart)` — `00f5ac8`. /health stays 200, CORS preflight responds 204 with `access-control-allow-origin: http://localhost:8080`, credentials enabled. Cookies signed via SESSION_SECRET. Rate limit 100/min, /health allow-listed. Multipart capped at 10MB, 1 file.
+3. `feat(api): zod type provider + global error mapper` — pending. Stable error shape `{ code, message, details? }`. Cases verified via app.inject(): /health → 200; thrown HttpError → 404 NOT_FOUND; unhandled Error → 500 INTERNAL_ERROR (full message in dev, hidden in prod); zod validation fail → 400 VALIDATION_ERROR with details; unknown route → 404 with consistent JSON.
