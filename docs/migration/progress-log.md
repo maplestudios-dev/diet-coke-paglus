@@ -48,10 +48,10 @@ Each entry: PR number, branch, commit range, decisions taken, verification done.
 
 ---
 
-## PR #2 — `chore/p2-api-scaffold` ⏳
+## PR #2 — `chore/p2-api-scaffold` ✅
 
 **Branch:** `chore/p2-api-scaffold` (off `main`)
-**Status:** in flight.
+**Status:** ready for review.
 
 ### Planned commit list
 
@@ -82,4 +82,28 @@ Each entry: PR number, branch, commit range, decisions taken, verification done.
 5. `feat(api/storage): s3 client wrapper (aws sdk v3)` — `b7aa220`. Lazy `S3Client` honoring `S3_ENDPOINT` for MinIO/R2 path-style. Primitives: `putObject`, `getObjectStream`, `getSignedPutUrl`, `getSignedGetUrl`, `objectExists`, `deleteObject`, plus `_setClientForTesting` test seam. Verified: presigned URLs generate against `http://localhost:9000` with proper `X-Amz-Signature` query params (sig v4) — no real S3 needed for the smoke test.
 6. `feat(api/ai): gemini wrapper (raw fetch, parity with edge function)` — `1b9f84b`. `generate({ model, parts, generationConfig?, timeoutMs? })` calls v1beta `generateContent`, normalizes to `{ text, finishReason, raw }`. Maps non-2xx to HttpError: 429 → 429 TOO_MANY_REQUESTS, abort/timeout → 504 GATEWAY_TIMEOUT, other → 502 BAD_GATEWAY. Default model `gemini-2.0-flash`, default timeout 30s. Companion `parseJsonText(raw) → { ok, data | error }` strips markdown fences before JSON.parse. Verified all four parse cases (fenced, plain, empty, garbage) and the missing-API-key error path.
 7. `feat(api/auth): sessions skeleton (token + cookie + middleware)` — `1950023`. Opaque 32-byte hex tokens via `randomBytes`, signed httpOnly+sameSite=lax cookie (`secure` flag flips on in prod), default TTL = `env.SESSION_TTL_DAYS` (180). `SessionStore` interface with `InMemorySessionStore` placeholder; PR #4 plugs in the DB-backed store once the `sessions` table exists. `requireSession`/`optionalSession` Fastify preHandlers attach `req.session` (typed via module augmentation). End-to-end round-trip verified: no cookie → 401, login → set-cookie, /_me with cookie → 200 + session payload, tampered cookie → 401.
-8. `chore(api): module template under modules/_template` — pending. Reference scaffold for feature modules: `schema.ts` (zod), `repo.ts` (Drizzle), `service.ts` (pure logic, throws HttpError), `routes.ts` (Fastify plugin with `withTypeProvider<ZodTypeProvider>()`), `README.md` (layering rules + how to copy-rename for a new feature). Verified: registering under `/_tmpl` returns 200 on valid query, 400 VALIDATION_ERROR with full details for non-numeric and out-of-range limits.
+8. `chore(api): module template under modules/_template` — `7cbc998`. Reference scaffold for feature modules: `schema.ts` (zod), `repo.ts` (Drizzle), `service.ts` (pure logic, throws HttpError), `routes.ts` (Fastify plugin with `withTypeProvider<ZodTypeProvider>()`), `README.md` (layering rules + how to copy-rename for a new feature). Verified: registering under `/_tmpl` returns 200 on valid query, 400 VALIDATION_ERROR with full details for non-numeric and out-of-range limits.
+9. `test(api): vitest harness + smoke suites for health, error handler, sessions` — pending. `vitest.config.ts` with `setup.ts` that seeds env so importing the app doesn't crash on missing DATABASE_URL/SESSION_SECRET. 13 tests across 3 files: 2 in `health.test.ts` (200 + rate-limit exemption), 4 in `error-handler.test.ts` (HttpError → 4xx, unhandled → 500, zod validation → 400 with details, unknown route → 404), 7 in `session.test.ts` (no cookie → 401, valid cookie attaches session, tampered → 401, optionalSession reports anon and authed, revoke invalidates, token format, default expiry). `npm run test` from the repo root runs api (13) + web (6) = 19 total green.
+
+### PR #2 final state
+
+- **Branch:** `chore/p2-api-scaffold`
+- **Commits:** 9 (e4b6d8a..7cbc998 + the test commit)
+- **Verification:** `npm run typecheck` + `npm run test` both green for all workspaces.
+- **What's now testable end-to-end:**
+  - `npm run dev:api` boots, `/health` returns 200, all plugins active, CORS preflight works.
+  - Error handler emits stable `{ code, message, details? }` shape across all paths.
+  - Sessions: cookie issue → middleware reads → routes get `req.session`. Storage is in-memory until PR #4.
+  - Drizzle pool, S3 wrapper, Gemini wrapper all imported cleanly with no runtime errors.
+  - Module template registers and validates under any prefix.
+- **Decisions captured in code:**
+  - Root package.json now has `"type": "module"` (drizzle-kit ESM compat).
+  - drizzle-kit invoked via `dotenv-cli` wrappers (`npm run db:*`).
+  - Schema files at `apps/api/src/db/schema/` (close to runtime), generated SQL at `infra/db/migrations/`.
+  - `_setClientForTesting` and `setSessionStore` are the test seams the next PRs use.
+
+### Followups noted
+
+- PR #3 fills `apps/api/src/db/schema/` and runs `db:generate` for the first real migration.
+- PR #4 swaps `InMemorySessionStore` for the DB-backed implementation.
+- PR #6 wires real MinIO into `infra/docker-compose.yml` and exercises the S3 presign helpers.

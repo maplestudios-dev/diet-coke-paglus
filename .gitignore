@@ -38,6 +38,9 @@ pnpm-debug.log*
 coverage/
 .vitest-cache/
 
+# Vite cache
+.vite/
+
 # Drizzle
 drizzle/.snapshots/
 
